@@ -1,4 +1,5 @@
 const Hand = require('pokersolver').Hand;
+const lodash = require('lodash');
 const Seat = require('./Seat');
 const Deck = require('./Deck');
 const SidePot = require('./SidePot');

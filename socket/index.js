@@ -162,16 +162,16 @@ const init = (socket, io) => {
 
       // Add player to table
       table.addPlayer(player);
-      
+
       // Notify player of successful join
-      socket.emit(SC_TABLE_JOINED, { 
-        tables: getCurrentTables(), 
-        tableId 
+      socket.emit(SC_TABLE_JOINED, {
+        tables: getCurrentTables(),
+        tableId
       });
-      
+
       // Update other players about table changes
       socket.broadcast.emit(SC_TABLES_UPDATED, getCurrentTables());
-      
+
       // Automatically sit player down
       sitDown(tableId, table.players.length, table.limit);
 
@@ -582,13 +582,24 @@ const init = (socket, io) => {
       });
     });
 
-    // Schedule bot action if it's the bot's turn
+    // Bot default: check if no bet to match, else call if affordable, else fold.
+    // Bot extra: with pocket pair or high card 10+ in hole cards, if chips reach table.minRaise, raise to that min instead of only check/call/fold.
     if (table.turn && table.seats[table.turn]?.player?.socketId === BOT_SOCKET_ID) {
       setTimeout(() => {
         const seat = table.seats[table.turn];
         if (!seat || seat.player?.socketId !== BOT_SOCKET_ID) return;
         let result;
-        if (table.callAmount === 0 || seat.bet >= table.callAmount) {
+        const holeCards = seat.hand || [];
+        const highRanks = new Set(['10', 'J', 'Q', 'K', 'A']);
+        const hasPair =
+          holeCards.length >= 2 && holeCards[0].rank === holeCards[1].rank;
+        const hasHighCard = holeCards.some((card) => highRanks.has(card.rank));
+        const canRaiseToMin =
+          table.minRaise && seat.stack + seat.bet >= table.minRaise;
+
+        if (canRaiseToMin && (hasPair || hasHighCard)) {
+          result = table.handleRaise(BOT_SOCKET_ID, table.minRaise);
+        } else if (table.callAmount === 0 || seat.bet >= table.callAmount) {
           result = table.handleCheck(BOT_SOCKET_ID);
         } else if (seat.stack + seat.bet >= table.callAmount) {
           result = table.handleCall(BOT_SOCKET_ID);
@@ -627,7 +638,7 @@ const init = (socket, io) => {
     if (table.activePlayers().length > 1) {
       broadcastToTable(table, '---New hand starting in 5 seconds---');
     }
-    
+
     setTimeout(() => {
       table.clearWinMessages();
       table.startHand();

@@ -127,7 +127,8 @@ const Play = () => {
       hasRegisteredRef.current = false;
       setLobbyReady?.(false);
       if (socket?.connected) {
-        leaveTable();
+        // Cleanup table state without forcing route change on unmount/remount.
+        leaveTable(false);
       }
     };
   }, [socket, setLobbyReady, leaveTable]);
