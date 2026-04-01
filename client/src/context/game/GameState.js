@@ -115,9 +115,11 @@ const GameState = ({ children }) => {
   /**
    * Leave current table
    */
-  const leaveTable = useCallback(() => {
+  const leaveTable = useCallback((navigateHome = true) => {
     if (!socket || !socket.connected) {
-      navigate('/');
+      if (navigateHome) {
+        navigate('/');
+      }
       return;
     }
 
@@ -130,7 +132,9 @@ const GameState = ({ children }) => {
     setCurrentTable(null);
     setMessages([]);
     setSeatId(null);
-    navigate('/');
+    if (navigateHome) {
+      navigate('/');
+    }
   }, [socket, navigate, standUp]);
 
   /**
